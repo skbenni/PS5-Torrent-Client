@@ -3,10 +3,12 @@
 
 #include "net_utils.h"
 
-typedef http_response_t *(*http_handler_fn)(const http_request_t *req);
+/* Fills *resp; resp->body must stay valid after the handler returns (static storage) */
+typedef void (*http_handler_fn)(const http_request_t *req, http_response_t *resp);
 
 void http_server_init(void);
-void http_server_run(void);
+/* Serves the panel; only returns (-1) if the port cannot be bound */
+int http_server_run(int port);
 void http_server_register(const char *path, http_handler_fn fn);
 void http_response_send(int client_fd, const http_response_t *resp);
 

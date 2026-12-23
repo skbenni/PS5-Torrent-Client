@@ -15,7 +15,7 @@ typedef struct {
     uint8_t *pieces_hash; /* num_pieces * 20 */
     int is_multi_file;
     /* Only used when magnet metadata not yet fetched */
-    char magnet_link[2048];
+    char magnet_link[8192];
 } torrent_t;
 
 int torrent_parse_magnet(const char *magnet, torrent_t *t);

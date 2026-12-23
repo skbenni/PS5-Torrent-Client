@@ -1,6 +1,8 @@
 #ifndef BENCODE_H
 #define BENCODE_H
 
+#include <stddef.h>
+
 typedef struct {
     const char *data;
     size_t len;

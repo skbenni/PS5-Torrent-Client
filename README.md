@@ -7,29 +7,36 @@
 [![Platform](https://img.shields.io/badge/platform-PS5-006FCD?style=for-the-badge&logo=playstation)](https://github.com/skbenni/PS5-Torrent-Client)
 [![Language](https://img.shields.io/badge/language-C-14b8a6?style=for-the-badge&logo=c)](https://github.com/skbenni/PS5-Torrent-Client)
 
+> **Estado: prototipo.** El payload arranca, sirve el panel web y valida enlaces magnet, pero **todavía no descarga nada**. Lo que falta está en [Pendiente](#pendiente).
+
 ## Características
 
-- ⚡ **Optimizado para velocidad** - Mínima overhead, I/O directo, protocol buffer parsing
-- 📁 **Selección de .txt con magnet link** - UI web permite elegir archivo `.txt` en el almacenamiento PS5 que contiene el magnet
+- 📁 **Selección de .txt con magnet link** - El panel abre un archivo `.txt` del dispositivo donde corre el navegador y extrae el magnet
 - 📂 **Ruta de descarga configurable** - Elige USB, M.2 NVMe o almacenamiento interno
 - 🌐 **Panel web en puerto 12389** - Accesible desde navegador PS5 o PC
-- 🚀 **Payload ELF en puerto 9021** - Compatible con loaders estándar (GoldHEN, etc.)
-- 📦 **fPKG para Mídias** - Instala como aplicación nativa
-- 🔧 **Upload por FTP o pldmanager** - Despliegue automático
+- 🚀 **Payload ELF** - Se envía al loader en el puerto 9021
+
+## Pendiente
+
+- Motor de descarga BitTorrent (`/api/start` responde 501 con un magnet válido)
+- Lectura de archivos `.torrent` (bencode, SHA1)
+- Velocidad, peers y ETA en tiempo real
+- fPKG y despliegue por FTP o pldmanager
+- Archivo de log (ahora solo klog/stdout)
 
 ## Arquitectura
 
 ```
 src/
-├── main.c          # ELF entry point, init SDK, listeners 9021/12389
-├── torrent.c       # Magnet + .torrent parsing (bencode, SHA1)
+├── main.c          # ELF entry point, init SDK, panel en 12389
+├── torrent.c       # Magnet parsing (.torrent pendiente)
 ├── bencode.c       # Minimal bencode decoder
 ├── net_utils.c     # HTTP request/response, sockets
 ├── http_server.c   # HTTP server async (select loop)
 ├── http_web.c      # Embedded HTML+JS panel
 ├── storage.c       # USB/M.2/Internal path resolution
 ├── ui.c            # klog/printf logging
-└── app_log.c       # Timestamped log file
+└── app_log.c       # Timestamped log output
 ```
 
 ## Build (macOS)
@@ -61,7 +68,6 @@ PS5_HOST=192.168.1.100 PS5_PORT=9021 make test
 2. **Panel**: Abre `http://IP_DE_TU_PS5:12389/panel`
 3. **Agregar torrent**: Selecciona `.txt` con magnet link → "Cargar"
 4. **Ruta descarga**: Escribe ruta (ej. `/user/external/downloads`) → "Establecer ruta"
-5. **Monitoreo**: Velocidad, peers, ETA en tiempo real
 
 ## Formato .txt para magnet
 

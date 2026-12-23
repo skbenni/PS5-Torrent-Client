@@ -1,3 +1,5 @@
+#include "http_web.h"
+
 const char html_panel[] =
 "<!DOCTYPE html><html><head><meta charset=\"UTF-8\"><title>PS5 Torrent Optimized</title>"
 "<style>body{font-family:sans-serif;background:#0a0a0a;color:#eee;padding:20px}button{background:#0073e6;color:#fff;border:none;padding:10px 20px;border-radius:6px;cursor:pointer;margin-top:10px}button:hover{background:#005bb5}input{padding:8px;border-radius:4px;border:1px solid #333;background:#222;color:#fff;margin-bottom:10px}#status{margin-top:20px;color:#4ade80;font-weight:bold}</style></head>"
@@ -16,13 +18,13 @@ const char html_panel[] =
 " if(!m){alert('No magnet link encontrado');return;}"
 " document.getElementById('status').textContent='Iniciando: '+m[0].substring(0,60)+'...';"
 " fetch('/api/start?magnet='+encodeURIComponent(m[0]))"
-"   .then(r=>r.text()).then(t=>document.getElementById('status').textContent='OK: '+t)"
+"   .then(async r=>{const t=await r.text();if(!r.ok)throw t;document.getElementById('status').textContent='OK: '+t;})"
 "   .catch(e=>document.getElementById('status').textContent='Error: '+e);"
 "};"
 "document.getElementById('setPathBtn').onclick=async()=>{"
 " const p=document.getElementById('downloadPath').value;"
 " fetch('/api/path?path='+encodeURIComponent(p))"
-"   .then(r=>r.text()).then(t=>document.getElementById('status').textContent='Ruta: '+t)"
+"   .then(async r=>{const t=await r.text();if(!r.ok)throw t;document.getElementById('status').textContent='Ruta: '+t;})"
 "   .catch(e=>document.getElementById('status').textContent='Error ruta: '+e);"
 "};"
 "</script></body></html>";

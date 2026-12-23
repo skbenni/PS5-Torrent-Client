@@ -2,7 +2,7 @@ name: Build PS5Torrent Optimized
 
 on:
   push:
-    branches: [main]
+    branches: [master]
   workflow_dispatch:
 
 jobs:
