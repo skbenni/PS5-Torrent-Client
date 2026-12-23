@@ -6,7 +6,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SDK_VERSION="${PS5_SDK_VERSION:-v0.41}"
-SDK_SHA256="ebfb0acb5260511951a80e17db41650c62d20a8caf8659a230b928dc85005984"
+SDK_SHA256="${PS5_SDK_SHA256:-ebfb0acb5260511951a80e17db41650c62d20a8caf8659a230b928dc85005984}"
 SDK_DIR="${PS5_PAYLOAD_SDK:-$SCRIPT_DIR/.deps/ps5-payload-sdk}"
 SDK_URL="https://github.com/ps5-payload-dev/sdk/releases/download/${SDK_VERSION}/ps5-payload-sdk.zip"
 INSTALL_DEPS=1
@@ -93,6 +93,12 @@ install_sdk() {
             printf 'Error: comando necesario no encontrado: %s\n' "$tool" >&2
             exit 1
         fi
+    done
+
+    if [ -d "$SDK_DIR" ] && [ -n "$(ls -A "$SDK_DIR")" ]; then
+        printf 'Error: %s existe pero no contiene un SDK valido; no se borra.\n' "$SDK_DIR" >&2
+        printf 'Corrija PS5_PAYLOAD_SDK o elimine el directorio manualmente.\n' >&2
+        exit 1
     fi
 
     DEPS_DIR="$SCRIPT_DIR/.deps"
@@ -119,7 +125,8 @@ install_sdk() {
         exit 1
     fi
 
-    rm -rf "$SDK_DIR"
+    mkdir -p "$(dirname "$SDK_DIR")"
+    rmdir "$SDK_DIR" 2>/dev/null || true
     mv "$EXTRACT_DIR/ps5-payload-sdk" "$SDK_DIR"
     rmdir "$EXTRACT_DIR"
     printf 'SDK instalado: %s\n' "$SDK_DIR"

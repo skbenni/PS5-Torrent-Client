@@ -12,22 +12,28 @@ static int hexval(char c) {
     return -1;
 }
 
-static void to_hex(const uint8_t *data, size_t len, char *out) {
-    static const char hex[] = "0123456789abcdef";
-    for (size_t i = 0; i < len; i++) {
-        out[i * 2]     = hex[(data[i] >> 4) & 0xF];
-        out[i * 2 + 1] = hex[data[i] & 0xF];
+/* Percent-decodes src[0..len) into out, truncating to outsz - 1 characters */
+static void url_decode(const char *src, size_t len, char *out, size_t outsz) {
+    size_t o = 0;
+    for (size_t i = 0; i < len && o + 1 < outsz; i++) {
+        char c = src[i];
+        if (c == '+') c = ' ';
+        else if (c == '%' && i + 2 < len && hexval(src[i + 1]) >= 0 && hexval(src[i + 2]) >= 0) {
+            c = (char)(hexval(src[i + 1]) << 4 | hexval(src[i + 2]));
+            i += 2;
+        }
+        out[o++] = c;
     }
-    out[len * 2] = '\0';
+    out[o] = '\0';
 }
 
 int torrent_parse_magnet(const char *magnet, torrent_t *t) {
-    if (!magnet || !t || strncmp(magnet, "magnet:", 7) != 0) return -1;
+    if (!magnet || !t || strncmp(magnet, "magnet:?", 8) != 0) return -1;
+    if (strlen(magnet) >= sizeof(t->magnet_link)) return -1;
 
     memset(t, 0, sizeof(*t));
 
-    const char *p = magnet + 7;
-    // Find xt parameter with btih hash
+    const char *p = magnet + 8;
     while (*p) {
         // parameter name
         const char *name_start = p;
@@ -38,26 +44,24 @@ int torrent_parse_magnet(const char *magnet, torrent_t *t) {
         while (*p && *p != '&') p++;
         size_t vallen = (size_t)(p - val_start);
 
-        if (namelen == 2 && memcmp(name_start, "xt", 2) == 0 && vallen >= 9 &&
-            strncmp(val_start, "btih:", 5) == 0) {
-            const char *hash = val_start + 5;
-            size_t hashlen = vallen - 5;
-            if (hashlen == 40) {
-                memcpy(t->info_hash_hex, hash, 40);
-                t->info_hash_hex[40] = '\0';
+        if (namelen == 2 && memcmp(name_start, "xt", 2) == 0 && !t->info_hash_hex[0]) {
+            char xt[64];
+            url_decode(val_start, vallen, xt, sizeof(xt));
+            if (strncmp(xt, "urn:btih:", 9) == 0 && strlen(xt + 9) == 40) {
+                int ok = 1;
+                for (int i = 0; i < 40; i++) ok &= hexval(xt[9 + i]) >= 0;
+                if (ok) memcpy(t->info_hash_hex, xt + 9, 41);
             }
-        }
-
-        if (namelen == 4 && memcmp(name_start, "dn", 4) == 0 && vallen > 0 && vallen < sizeof(t->name)) {
-            memcpy(t->name, val_start, vallen);
-            t->name[vallen] = '\0';
+        } else if (namelen == 2 && memcmp(name_start, "dn", 2) == 0) {
+            url_decode(val_start, vallen, t->name, sizeof(t->name));
+        } else if (namelen == 2 && memcmp(name_start, "tr", 2) == 0 && !t->announce[0]) {
+            url_decode(val_start, vallen, t->announce, sizeof(t->announce));
         }
         if (*p == '&') p++;
     }
 
     if (t->info_hash_hex[0] == '\0') return -1;
 
-    snprintf(t->announce, sizeof(t->announce), "%s", magnet);
     t->total_size = -1;
     t->piece_length = 0;
     t->num_pieces = 0;

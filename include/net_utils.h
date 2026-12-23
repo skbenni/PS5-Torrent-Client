@@ -7,7 +7,7 @@
 typedef struct {
     int method; /* 0=GET,1=POST,2=PUT,3=DELETE */
     char path[2048];
-    char query[2048];
+    char query[8192];
     char body[4096];
     size_t body_len;
 } http_request_t;

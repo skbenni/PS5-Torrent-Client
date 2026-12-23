@@ -16,7 +16,10 @@ const char *storage_list_roots(char roots[][512], int max) {
 }
 
 int storage_pick_root(const char *path) {
-    if (!path || !path[0]) return -1;
+    if (!path || path[0] != '/') return -1;
+    for (const char *p = path; (p = strstr(p, "/..")) != NULL; p += 3) {
+        if (p[3] == '/' || p[3] == '\0') return -1;
+    }
     size_t l = strlen(path);
     if (l >= sizeof(g_download_root)) return -1;
     memcpy(g_download_root, path, l + 1);
@@ -30,7 +33,7 @@ int storage_resolve_download_path(const char *relative_path, char *out, size_t o
         memcpy(out, relative_path, strlen(relative_path) + 1);
     } else {
         int n = snprintf(out, outsz, "%s/%s", g_download_root, relative_path);
-        if (n < 0 || (size_t)n >= (int)outsz) return -1;
+        if (n < 0 || (size_t)n >= outsz) return -1;
     }
     return 0;
 }
